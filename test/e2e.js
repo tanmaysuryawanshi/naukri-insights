@@ -26,7 +26,23 @@ const jobPage = `<!doctype html><body><main><section id="job_header">Header</sec
 const skillsPage = `<!doctype html><body><div class="search-appearances-card">Card</div>
 <script>fetch("/cloudgateway-apply/profile-performance/v0/jobseeker/self/search-impressions?days=7");</script>`;
 
+const POSTED = Date.now() - 122 * 86400000;
+const companyPage = `<!doctype html><body><div id="jobProfileWiseReviews">Reviews</div>
+<article class="jobTuple" data-job-id="271126502412">Card</article>
+<script>
+  fetch("/companyapi/v1/company-group-data/desktop/6854773");
+  fetch("/jobapi/v3/search?groupId=6854773&searchType=groupidsearch");
+</script>`;
+
 function route(url) {
+  if (url.startsWith("/companyapi/")) {
+    const data = [{ name: "Tester", rating: 4.9, reviewsCount: "7" }, { name: "Manager", rating: 1.1, reviewsCount: "1.2k" }];
+    return ["application/json", JSON.stringify({ sections: { jobProfileWiseReviews: { data } } })];
+  }
+  if (url.startsWith("/jobapi/v3/search")) {
+    return ["application/json", JSON.stringify({ jobDetails: [{ jobId: "271126502412", createdDate: POSTED }] })];
+  }
+  if (url.includes("-overview-")) return ["text/html", companyPage];
   if (url.startsWith("/jobapi/")) return ["application/json", JSON.stringify({ jobDetails: { applyCount: applicants, viewCount: 2466 } })];
   if (url.includes("search-impressions")) {
     return ["application/json", JSON.stringify({ searchKeyWords: { Angular: 18, ".net": 17, "<img src=x>": 2, Aws: 13 } })];
@@ -144,7 +160,20 @@ async function main() {
     await sleep(500);
     assert.ok(!(await text("ni-job-panel")).includes("since"), "clearing history should remove changes");
 
-    console.log("PASS: job panel, skills panel, filter, text escaping, trends, clear history");
+    await open("/made-up-co-overview-6854773", "ni-roles-panel");
+    const roles = await text("ni-roles-panel");
+    assert.match(roles, /2 roles[\s\S]*Manager[\s\S]*1\.1[\s\S]*1\.2k[\s\S]*Tester/);
+    assert.ok(!roles.includes("Clear saved history"), "company data is not saved");
+    await sleep(300);
+    const posted = `[...document.querySelectorAll("[data-ni-posted]")].map((n) => n.textContent).join("|")`;
+    assert.match(await evaluate(posted), /^Posted .+, 122 days ago$/);
+    // A reused card must not keep the previous job's date.
+    await evaluate(`document.querySelector("article").setAttribute("data-job-id", "999999999999")`);
+    await sleep(300);
+    assert.strictEqual(await evaluate(posted), "");
+    await shot("company.png");
+
+    console.log("PASS: job, skills, trends, clear history, role ratings, posting dates");
     page.close();
   } finally {
     edge.kill();

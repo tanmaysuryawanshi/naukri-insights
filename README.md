@@ -4,6 +4,7 @@ Shows data Naukri already sends to your browser. Not affiliated with Naukri. See
 
 - Job page: exact applicant and view counts.
 - Profile performance page: every searched skill, with filter and sort.
+- Company page: ratings for every job role, and the posting date on each job card.
 - Change since your last visit on an earlier day, stored only on your computer.
 
 ## Load in Edge

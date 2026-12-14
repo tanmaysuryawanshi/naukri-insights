@@ -4,11 +4,13 @@
   "use strict";
 
   const core = globalThis.__niCore;
-  const { jobPanel, skillsPanel } = globalThis.__niPanel;
+  const { jobPanel, skillsPanel, rolesPanel, postedLine } = globalThis.__niPanel;
   const FLOAT_AFTER_MS = 2500;
 
   const jobs = new Map(); // jobId -> view model
   let skills = null; // view model for the most recent period
+  const companies = new Map(); // groupId -> view model
+  const postedAt = new Map(); // jobId -> timestamp, filled from company job lists
   let shown = null; // { model, node }
 
   const keyOf = (data) => (data.kind === "job" ? `job:${data.jobId}` : `skills:${data.days}`);
@@ -35,6 +37,16 @@
     // The page can post anything, so the URL and every field are checked again.
     const data = core.extract(core.matchEndpoint(event.data.url, location.href), event.data.body);
     if (!data) return;
+
+    // Company data is shown as received and never saved.
+    if (data.kind === "postings") {
+      for (const [jobId, time] of data.jobs) postedAt.set(jobId, time);
+      return sync();
+    }
+    if (data.kind === "company") {
+      if (data.roles.length) companies.set(data.groupId, { data, seenAt: Date.now() });
+      return sync();
+    }
 
     const model = { data, previous: null, seenAt: Date.now() };
     if (data.kind === "job") jobs.set(data.jobId, model);
@@ -69,13 +81,31 @@
   function target() {
     const jobId = core.jobIdFromPath(location.pathname);
     if (jobId) return { model: jobs.get(jobId), build: jobPanel, anchor: "#job_header" };
+    const groupId = core.companyIdFromPath(location.pathname);
+    if (groupId && new URLSearchParams(location.search).get("tab") !== "jobs") {
+      return { model: companies.get(groupId), build: rolesPanel, anchor: "#jobProfileWiseReviews" };
+    }
     if (location.pathname === "/mnjuser/performance") {
       return { model: skills, build: skillsPanel, anchor: ".search-appearances-card" };
     }
     return {};
   }
 
+  // React reuses cards between pages, so each line remembers which job it is for.
+  function dateCards() {
+    if (!postedAt.size) return;
+    for (const card of document.querySelectorAll("article.jobTuple[data-job-id]")) {
+      const jobId = card.getAttribute("data-job-id");
+      const line = card.querySelector("[data-ni-posted]");
+      if (line?.dataset.niPosted === jobId) continue;
+      line?.remove();
+      const time = postedAt.get(jobId);
+      if (time) card.append(postedLine(jobId, time, core.daysSince(time, Date.now())));
+    }
+  }
+
   function sync() {
+    dateCards();
     const { model, build, anchor } = target();
     if (!model || !document.body) return remove();
 
@@ -104,5 +134,5 @@
       queued = false;
       sync();
     }, 50);
-  }).observe(document, { childList: true, subtree: true });
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-job-id"] });
 })();

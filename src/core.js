@@ -10,6 +10,9 @@
   const JOB_PATH = /^\/jobapi\/v\d+\/job\/(\d+)$/;
   const SKILLS_PATH = /\/profile-performance\/v\d+\/jobseeker\/self\/search-impressions$/;
 
+  const COMPANY_PATH = /^\/companyapi\/v\d+\/company-group-data\/(?:desktop\/)?(\d+)$/;
+  const SEARCH_PATH = /^\/jobapi\/v\d+\/search$/;
+
   function matchEndpoint(url, base) {
     let parsed;
     try {
@@ -21,6 +24,13 @@
 
     const job = JOB_PATH.exec(parsed.pathname);
     if (job) return { kind: "job", jobId: job[1] };
+
+    const company = COMPANY_PATH.exec(parsed.pathname);
+    if (company) return { kind: "company", groupId: company[1] };
+
+    if (SEARCH_PATH.test(parsed.pathname) && parsed.searchParams.get("searchType") === "groupidsearch") {
+      return { kind: "postings" };
+    }
 
     if (SKILLS_PATH.test(parsed.pathname)) {
       const days = Number(parsed.searchParams.get("days"));
@@ -46,6 +56,19 @@
       };
     }
 
+    if (hit.kind === "company") {
+      if (!Array.isArray(body.roles)) return null;
+      return { kind: "company", groupId: hit.groupId, roles: toRoles(body.roles) };
+    }
+
+    if (hit.kind === "postings") {
+      if (!Array.isArray(body.jobs)) return null;
+      const jobs = body.jobs
+        .filter((j) => j && /^\d{6,20}$/.test(j.jobId) && Number.isInteger(j.createdDate) && j.createdDate > 0)
+        .map((j) => [j.jobId, j.createdDate]);
+      return { kind: "postings", jobs };
+    }
+
     const keywords = body.searchKeyWords;
     if (!keywords || typeof keywords !== "object") return null;
     return { kind: "skills", days: hit.days, skills: toSkills(Object.entries(keywords)) };
@@ -57,6 +80,32 @@
       .slice(0, MAX_SKILLS)
       .map(([name, n]) => [name.slice(0, 80), n])
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+
+  // Review counts arrive as text such as "7" or "1.2k".
+  function reviewNumber(text) {
+    const match = /^(\d+(?:\.\d+)?)([kKL]?)$/.exec(text);
+    if (!match) return null;
+    const scale = { "": 1, k: 1000, K: 1000, L: 100000 }[match[2]];
+    return Math.round(Number(match[1]) * scale);
+  }
+
+  function toRoles(list) {
+    const roles = [];
+    for (const item of list.slice(0, MAX_SKILLS)) {
+      const reviews = String(item?.reviewsCount);
+      const number = reviewNumber(reviews);
+      const rating = item?.rating;
+      if (typeof item?.name !== "string" || !(rating >= 0 && rating <= 5) || number === null) continue;
+      roles.push({ name: item.name.slice(0, 80), rating, reviews, number });
+    }
+    return roles;
+  }
+
+  // Whole calendar days between a timestamp and now.
+  function daysSince(time, now) {
+    const midnight = (t) => new Date(t).setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((midnight(now) - midnight(time)) / 86400000));
   }
 
   function localDay(date) {
@@ -81,7 +130,14 @@
     return match ? match[1] : null;
   }
 
+  function companyIdFromPath(pathname) {
+    const match = /-overview-(\d+)$/.exec(pathname);
+    return match ? match[1] : null;
+  }
+
   const api = {
+    daysSince,
+    companyIdFromPath,
     SOURCE,
     matchEndpoint,
     extract,

@@ -4,24 +4,48 @@
   "use strict";
 
   const SOURCE = "naukri-insights";
-  const WANTED = /^\/jobapi\/v\d+\/job\/\d+$|\/search-impressions$/;
+  const WANTED = [
+    /^\/jobapi\/v\d+\/job\/\d+$/,
+    /\/search-impressions$/,
+    /^\/companyapi\/v\d+\/company-group-data\/(desktop\/)?\d+$/,
+    /^\/jobapi\/v\d+\/search$/,
+  ];
 
   function wanted(url) {
     try {
       const parsed = new URL(url, location.href);
-      return parsed.hostname === "www.naukri.com" && WANTED.test(parsed.pathname) ? parsed.href : null;
+      if (parsed.hostname !== "www.naukri.com" || !WANTED.some((p) => p.test(parsed.pathname))) return null;
+      // Of all job searches, only a company's own job list is read.
+      if (parsed.pathname.endsWith("/search") && parsed.searchParams.get("searchType") !== "groupidsearch") return null;
+      return parsed.href;
     } catch {
       return null;
     }
   }
 
-  // Forward only the count fields; names and email addresses stay behind.
-  function publish(url, body) {
+  // Forward only the fields the panels show; names and email addresses stay behind.
+  function pick(path, body) {
+    if (path.endsWith("/search-impressions")) return { searchKeyWords: body?.searchKeyWords };
+    if (path.startsWith("/companyapi/")) {
+      const roles = body?.sections?.jobProfileWiseReviews?.data;
+      return {
+        roles: Array.isArray(roles)
+          ? roles.map((r) => ({ name: r?.name, rating: r?.rating, reviewsCount: r?.reviewsCount }))
+          : null,
+      };
+    }
+    if (path.endsWith("/search")) {
+      const jobs = body?.jobDetails;
+      return {
+        jobs: Array.isArray(jobs) ? jobs.map((j) => ({ jobId: j?.jobId, createdDate: j?.createdDate })) : null,
+      };
+    }
     const details = body?.jobDetails;
-    const picked = details
-      ? { jobDetails: { applyCount: details.applyCount, viewCount: details.viewCount } }
-      : { searchKeyWords: body?.searchKeyWords };
-    window.postMessage({ source: SOURCE, url, body: picked }, location.origin);
+    return { jobDetails: details && { applyCount: details.applyCount, viewCount: details.viewCount } };
+  }
+
+  function publish(url, body) {
+    window.postMessage({ source: SOURCE, url, body: pick(new URL(url).pathname, body) }, location.origin);
   }
 
   const originalFetch = window.fetch;

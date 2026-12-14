@@ -15,6 +15,10 @@ Naukri's own API responses hold more than its pages show: applicant and view cou
 - Speed: no extra network requests; panel drawn within 100 ms of the response arriving; no UI framework unless it proves necessary.
 - Design: matches Naukri's spacing and type, one accent colour, no gradients, emojis or decorative animation.
 
+## Added after the MVP (14 December 2026)
+- **Posting dates** on a company's job cards, instead of only "30+ Days Ago".
+- **Ratings by job role** on the company overview, with review counts. Nothing from company pages is saved.
+
 ## Out of scope
 - Applicant counts on search result cards (needs a request per job: slower and easier to block). First candidate for version 2.
 - Auto-apply, bulk actions, scraping or exporting job data.
@@ -48,5 +52,7 @@ Not requested: `webRequest` (cannot read response bodies), `debugger`, `tabs`, `
 |---|---|---|---|
 | Job | `GET /jobapi/v4/job/{jobId}` | `jobDetails.applyCount`, `jobDetails.viewCount` | Applicants "100+" (response: 806; views 2,466) |
 | Profile performance | `GET /cloudgateway-apply/profile-performance/v0/jobseeker/self/search-impressions?days=7` | `searchKeyWords` (skill → count) | Top 5 of well over 100 |
+| Company overview | `GET /companyapi/v1/company-group-data/desktop/{groupId}` | `sections.jobProfileWiseReviews.data` | 4 roles of 188 (Sapient) |
+| Company jobs | `GET /jobapi/v3/search?searchType=groupidsearch` | `jobDetails[].createdDate` | "30+ Days Ago" |
 
 The first search results checked had no applicant count, so counts on cards stay out of scope. Not yet checked: logged-out visitors, and periods other than 7 days.
