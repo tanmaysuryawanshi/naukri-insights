@@ -11,7 +11,6 @@ Job Insights shows details that Naukri pages load but do not fully display.
 
 - Job pages: applicant and view counts as reported by Naukri.
 - Profile performance: the full list of skills recruiters searched you for, with counts, filter and sort.
-- Company overview: ratings by job role, with review counts (AmbitionBox reviews).
 - Company job list: the posting date of each job.
 
 Each feature can be switched on or off from the toolbar icon. The extension makes no requests of its own, saves none of

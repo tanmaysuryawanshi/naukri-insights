@@ -3,12 +3,11 @@
   "use strict";
 
   const core = globalThis.__niCore;
-  const { jobPanel, skillsPanel, rolesPanel, postedLine } = globalThis.__niPanel;
+  const { jobPanel, skillsPanel, postedLine } = globalThis.__niPanel;
   const FLOAT_AFTER_MS = 2500;
 
   const jobs = new Map(); // jobId -> view model
   let skills = null; // view model for the most recent period
-  const companies = new Map(); // groupId -> view model
   const postedAt = new Map(); // jobId -> timestamp, filled from company job lists
   let shown = null; // { model, node }
   let settings = null; // nothing is drawn until the switches are known
@@ -37,10 +36,6 @@
       for (const [jobId, time] of data.jobs) postedAt.set(jobId, time);
       return sync();
     }
-    if (data.kind === "company") {
-      if (data.roles.length) companies.set(data.groupId, { data, seenAt: Date.now() });
-      return sync();
-    }
 
     const model = { data, seenAt: Date.now() };
     if (data.kind === "job") jobs.set(data.jobId, model);
@@ -57,10 +52,6 @@
   function target() {
     const jobId = core.jobIdFromPath(location.pathname);
     if (jobId && settings.job) return { model: jobs.get(jobId), build: jobPanel, anchor: "#job_header" };
-    const groupId = core.companyIdFromPath(location.pathname);
-    if (groupId && settings.roles && new URLSearchParams(location.search).get("tab") !== "jobs") {
-      return { model: companies.get(groupId), build: rolesPanel, anchor: "#jobProfileWiseReviews" };
-    }
     if (location.pathname === "/mnjuser/performance" && settings.skills) {
       return { model: skills, build: skillsPanel, anchor: ".search-appearances-card" };
     }

@@ -16,10 +16,6 @@ test("matches only the two endpoints on www.naukri.com", () => {
   assert.strictEqual(core.matchEndpoint("/jobapi/v3/job/121226016194/matchscore", BASE), null);
   assert.strictEqual(core.matchEndpoint("/jobapi/v3/search?keyword=x", BASE), null);
   assert.deepStrictEqual(core.matchEndpoint("/jobapi/v3/search?groupId=1&searchType=groupidsearch", BASE), { kind: "postings" });
-  assert.deepStrictEqual(core.matchEndpoint("/companyapi/v1/company-group-data/desktop/6854773", BASE), {
-    kind: "company",
-    groupId: "6854773",
-  });
   assert.strictEqual(core.matchEndpoint("https://evil.example/jobapi/v4/job/1", BASE), null);
 });
 
@@ -59,26 +55,14 @@ test("reads the job id from a job page path", () => {
   assert.strictEqual(core.jobIdFromPath("/dot-net-developer-jobs"), null);
 });
 
-test("keeps valid role ratings and reads review counts like 1.2k", () => {
-  const roles = [
-    { name: "A", rating: 4.9, reviewsCount: "7" },
-    { name: "B", rating: 3, reviewsCount: "1.2k" },
-    { name: "C", rating: 9, reviewsCount: "1" },
-    { name: "D", rating: 2, reviewsCount: "many" },
-  ];
-  const data = core.extract({ kind: "company", groupId: "1" }, { roles });
-  assert.deepStrictEqual(data.roles.map((r) => [r.name, r.number]), [["A", 7], ["B", 1200]]);
-});
-
 test("reads posting dates and counts calendar days", () => {
   const data = core.extract({ kind: "postings" }, { jobs: [{ jobId: "271126502412", createdDate: 1000 }, { jobId: "x", createdDate: 1 }] });
   assert.deepStrictEqual(data.jobs, [["271126502412", 1000]]);
   assert.strictEqual(core.daysSince(new Date(2026, 7, 14, 23), new Date(2026, 11, 14, 1)), 122);
-  assert.strictEqual(core.companyIdFromPath("/sapient-publicissapient-overview-6854773"), "6854773");
 });
 
 test("features are on unless switched off", () => {
-  const all = { job: true, skills: true, roles: true, dates: true };
+  const all = { job: true, skills: true, dates: true };
   assert.deepStrictEqual(core.readSettings(undefined), all);
   assert.deepStrictEqual(core.readSettings({ job: false, other: false }), { ...all, job: false });
 });

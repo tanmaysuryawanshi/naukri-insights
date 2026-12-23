@@ -7,7 +7,6 @@
   const WANTED = [
     /^\/jobapi\/v\d+\/job\/\d+$/,
     /\/search-impressions$/,
-    /^\/companyapi\/v\d+\/company-group-data\/(desktop\/)?\d+$/,
     /^\/jobapi\/v\d+\/search$/,
   ];
 
@@ -26,14 +25,6 @@
   // Forward only the fields the panels show; names and email addresses stay behind.
   function pick(path, body) {
     if (path.endsWith("/search-impressions")) return { searchKeyWords: body?.searchKeyWords };
-    if (path.startsWith("/companyapi/")) {
-      const roles = body?.sections?.jobProfileWiseReviews?.data;
-      return {
-        roles: Array.isArray(roles)
-          ? roles.map((r) => ({ name: r?.name, rating: r?.rating, reviewsCount: r?.reviewsCount }))
-          : null,
-      };
-    }
     if (path.endsWith("/search")) {
       const jobs = body?.jobDetails;
       return {

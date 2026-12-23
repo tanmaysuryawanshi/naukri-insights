@@ -4,7 +4,7 @@ Shows data Naukri already sends to your browser. Not affiliated with Naukri. See
 
 - Job page: exact applicant and view counts.
 - Profile performance page: every searched skill, with filter and sort.
-- Company page: ratings for every job role, and the posting date on each job card.
+- Company job list: the posting date on each job card.
 
 Click the toolbar icon to switch each of these on or off. In Edge, pin it first from the **Extensions** menu.
 

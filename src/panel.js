@@ -118,31 +118,6 @@
     return frame("ni-skills-panel", "All searched skills", note, body, seenAt);
   }
 
-  function rolesPanel({ data, seenAt }) {
-    const body = list({
-      label: "Filter roles",
-      items: [...data.roles],
-      sorts: [
-        ["Most reviews", (a, b) => b.number - a.number || byName(a.name, b.name)],
-        ["Highest rated", (a, b) => b.rating - a.rating || b.number - a.number],
-        ["Lowest rated", (a, b) => a.rating - b.rating || b.number - a.number],
-        ["A to Z", (a, b) => byName(a.name, b.name)],
-      ],
-      headings: ["Role", "Rating", "Reviews"],
-      row: {
-        name: (role) => role.name,
-        cells: (role) => [
-          el("td", { textContent: role.name }),
-          el("td", { textContent: role.rating.toFixed(1) }),
-          el("td", { textContent: role.reviews }),
-        ],
-      },
-      empty: "Naukri returned no role ratings.",
-    });
-    const note = `${number.format(data.roles.length)} roles, AmbitionBox reviews`;
-    return frame("ni-roles-panel", "Ratings by job role", note, body, seenAt);
-  }
-
   function postedLine(jobId, time, days) {
     const date = new Date(time).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
     const age = days === 0 ? "today" : days === 1 ? "1 day ago" : `${number.format(days)} days ago`;
@@ -152,5 +127,5 @@
     return node;
   }
 
-  root.__niPanel = { jobPanel, skillsPanel, rolesPanel, postedLine };
+  root.__niPanel = { jobPanel, skillsPanel, postedLine };
 })(globalThis);

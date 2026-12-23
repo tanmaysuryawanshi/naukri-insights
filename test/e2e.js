@@ -27,18 +27,13 @@ const skillsPage = `<!doctype html><body><div class="search-appearances-card">Ca
 <script>fetch("/cloudgateway-apply/profile-performance/v0/jobseeker/self/search-impressions?days=7");</script>`;
 
 const POSTED = Date.now() - 122 * 86400000;
-const companyPage = `<!doctype html><body><div id="jobProfileWiseReviews">Reviews</div>
+const companyPage = `<!doctype html><body>
 <article class="jobTuple" data-job-id="271126502412">Card</article>
 <script>
-  fetch("/companyapi/v1/company-group-data/desktop/6854773");
   fetch("/jobapi/v3/search?groupId=6854773&searchType=groupidsearch");
 </script>`;
 
 function route(url) {
-  if (url.startsWith("/companyapi/")) {
-    const data = [{ name: "Tester", rating: 4.9, reviewsCount: "7" }, { name: "Manager", rating: 1.1, reviewsCount: "1.2k" }];
-    return ["application/json", JSON.stringify({ sections: { jobProfileWiseReviews: { data } } })];
-  }
   if (url.startsWith("/jobapi/v3/search")) {
     return ["application/json", JSON.stringify({ jobDetails: [{ jobId: "271126502412", createdDate: POSTED }] })];
   }
@@ -147,7 +142,7 @@ async function main() {
     fs.writeFileSync(path.join(process.env.SHOT_DIR || work, "consent.png"), Buffer.from(consentShot.data, "base64"));
     await inSetup(`document.getElementById("agree").click()`);
     await sleep(800);
-    assert.strictEqual(await inSetup(`document.querySelectorAll("input").length`), 4);
+    assert.strictEqual(await inSetup(`document.querySelectorAll("input").length`), 3);
     assert.strictEqual(await evaluate(`!!document.getElementById("ni-job-panel")`), true, "panel appears without a reload");
     setup.close();
     await page.send("Target.closeTarget", { targetId: first.targetId });
@@ -165,10 +160,8 @@ async function main() {
     assert.ok(filtered.includes("Aws") && !filtered.includes("Angular"), "filter should narrow the list");
     await shot("skills.png");
 
-    await open("/made-up-co-overview-6854773", "ni-roles-panel");
-    const roles = await text("ni-roles-panel");
-    assert.match(roles, /2 roles[\s\S]*Manager[\s\S]*1\.1[\s\S]*1\.2k[\s\S]*Tester/);
-    await sleep(300);
+    await page.send("Page.navigate", { url: "https://www.naukri.com/made-up-co-overview-6854773" });
+    await sleep(1500);
     const posted = `[...document.querySelectorAll("[data-ni-posted]")].map((n) => n.textContent).join("|")`;
     assert.match(await evaluate(posted), /^Posted .+, 122 days ago \(Job Insights extension\)$/);
     // A reused card must not keep the previous job's date.
@@ -192,7 +185,7 @@ async function main() {
     };
     const exists = (id) => evaluate(`!!document.getElementById("${id}")`);
 
-    assert.strictEqual(await inPopup(`document.querySelectorAll("input:checked").length`), 4);
+    assert.strictEqual(await inPopup(`document.querySelectorAll("input:checked").length`), 3);
     const { result: popupShot } = await popup.send("Page.captureScreenshot", {
       clip: { x: 0, y: 0, width: 356, height: await inPopup("document.body.offsetHeight"), scale: 1 },
       captureBeyondViewport: true,
@@ -205,11 +198,9 @@ async function main() {
     assert.strictEqual(await exists("ni-job-panel"), true, "switching on brings it back without a reload");
 
     await flip("skills");
-    await flip("roles");
     await flip("dates");
     await page.send("Page.navigate", { url: "https://www.naukri.com/made-up-co-overview-6854773" });
     await sleep(1500);
-    assert.strictEqual(await exists("ni-roles-panel"), false);
     assert.strictEqual(await evaluate(posted), "");
     await flip("dates");
     assert.match(await evaluate(posted), /^Posted /);
@@ -219,7 +210,7 @@ async function main() {
     assert.strictEqual(saved, "consent,settings");
     popup.close();
 
-    console.log("PASS: job, skills, role ratings, posting dates, switches, consent, nothing else stored");
+    console.log("PASS: job, skills, posting dates, switches, consent, nothing else stored");
     page.close();
   } finally {
     edge.kill();
