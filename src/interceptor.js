@@ -44,6 +44,21 @@
     return { jobDetails: details && { applyCount: details.applyCount, viewCount: details.viewCount } };
   }
 
+  let consent = null; // unknown until the content script has checked
+  const waiting = [];
+
+  function whenAllowed(task) {
+    if (consent === true) task();
+    else if (consent === null) waiting.push(task);
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window || event.data?.source !== SOURCE) return;
+    if (typeof event.data.consent !== "boolean") return;
+    consent = event.data.consent;
+    for (const task of waiting.splice(0)) whenAllowed(task);
+  });
+
   function publish(url, body) {
     window.postMessage({ source: SOURCE, url, body: pick(new URL(url).pathname, body) }, location.origin);
   }
@@ -55,7 +70,11 @@
     const hit = wanted(url);
     if (hit) {
       response
-        .then((r) => (r.ok ? r.clone().json().then((body) => publish(hit, body)) : null))
+        .then((r) => {
+          if (!r.ok) return;
+          const copy = r.clone(); // taken now, before the page consumes the body
+          whenAllowed(() => copy.json().then((body) => publish(hit, body)).catch(() => {}));
+        })
         .catch(() => {});
     }
     return response;
@@ -76,11 +95,13 @@
         "load",
         () => {
           if (this.status !== 200) return;
-          try {
-            publish(hit, this.responseType === "json" ? this.response : JSON.parse(this.responseText));
-          } catch {
-            // Not JSON, or a response type we cannot read. Leave the page alone.
-          }
+          whenAllowed(() => {
+            try {
+              publish(hit, this.responseType === "json" ? this.response : JSON.parse(this.responseText));
+            } catch {
+              // Not JSON, or a response type we cannot read. Leave the page alone.
+            }
+          });
         },
         { once: true }
       );

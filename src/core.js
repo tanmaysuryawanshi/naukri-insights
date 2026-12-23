@@ -7,6 +7,7 @@
   const MAX_SKILLS = 1000;
 
   const SETTINGS_KEY = "settings";
+  const CONSENT_KEY = "consent";
   const FEATURES = [
     { key: "job", title: "Applicants and views", detail: "Job pages" },
     { key: "skills", title: "All searched skills", detail: "Profile performance" },
@@ -132,6 +133,7 @@
 
   const api = {
     SETTINGS_KEY,
+    CONSENT_KEY,
     FEATURES,
     readSettings,
     daysSince,

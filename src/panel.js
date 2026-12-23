@@ -48,7 +48,7 @@
         { className: "card" },
         el("header", {}, el("h2", { textContent: title }), el("span", { className: "note", textContent: note })),
         ...body,
-        el("footer", { textContent: `Reported by Naukri, seen ${time}` })
+        el("footer", { textContent: `Added by the Job Insights extension, not by Naukri. Data seen ${time}.` })
       )
     );
     return host;
@@ -146,7 +146,7 @@
   function postedLine(jobId, time, days) {
     const date = new Date(time).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
     const age = days === 0 ? "today" : days === 1 ? "1 day ago" : `${number.format(days)} days ago`;
-    const node = el("div", { textContent: `Posted ${date}, ${age}` });
+    const node = el("div", { textContent: `Posted ${date}, ${age} (Job Insights extension)` });
     node.dataset.niPosted = jobId;
     node.style.cssText = "margin-top:8px;font-size:12px;font-weight:500;color:#474d6a";
     return node;

@@ -12,17 +12,23 @@
   const postedAt = new Map(); // jobId -> timestamp, filled from company job lists
   let shown = null; // { model, node }
   let settings = null; // nothing is drawn until the switches are known
+  let consented = false;
+
+  const tellPage = () => window.postMessage({ source: core.SOURCE, consent: consented }, location.origin);
 
   const settingsReady = chrome.storage.local
-    .get(core.SETTINGS_KEY)
+    .get([core.SETTINGS_KEY, core.CONSENT_KEY])
     .catch(() => ({}))
     .then((stored) => {
       settings = core.readSettings(stored[core.SETTINGS_KEY]);
+      consented = stored[core.CONSENT_KEY] === true;
+      tellPage();
     });
 
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== location.origin) return;
-    if (event.data?.source !== core.SOURCE) return;
+    if (event.data?.source !== core.SOURCE || typeof event.data.url !== "string") return;
+    if (!consented) return;
     // The page can post anything, so the URL and every field are checked again.
     const data = core.extract(core.matchEndpoint(event.data.url, location.href), event.data.body);
     if (!data) return;
@@ -103,7 +109,12 @@
 
   settingsReady.then(sync);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !changes[core.SETTINGS_KEY]) return;
+    if (area !== "local") return;
+    if (changes[core.CONSENT_KEY]) {
+      consented = changes[core.CONSENT_KEY].newValue === true;
+      tellPage();
+    }
+    if (!changes[core.SETTINGS_KEY]) return;
     settings = core.readSettings(changes[core.SETTINGS_KEY].newValue);
     remove();
     sync();

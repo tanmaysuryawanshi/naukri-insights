@@ -107,7 +107,7 @@ async function main() {
     for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
     const debugPort = fs.readFileSync(portFile, "utf8").split("\n")[0];
     const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
-    const page = await connect(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
+    const page = await connect(targets.find((t) => t.type === "page" && t.url === "about:blank").webSocketDebuggerUrl);
 
     const evaluate = async (expression) =>
       (await page.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.result.value;
@@ -128,8 +128,20 @@ async function main() {
 
     await page.send("Runtime.enable", {});
     const JOB = "/job-listings-made-up-job-pune-4-to-8-years-121226016194";
+    // Before consent nothing may appear.
+    await page.send("Page.navigate", { url: `https://www.naukri.com${JOB}` });
+    await sleep(1500);
+    assert.strictEqual(await evaluate(`!!document.getElementById("ni-job-panel")`), false, "nothing before consent");
+    const origin = page.contexts.filter((c) => c.auxData?.type === "isolated").pop().origin;
+    await page.send("Page.navigate", { url: `${origin}/src/welcome.html` });
+    await sleep(800);
+    await evaluate(`document.getElementById("agree").click()`);
+    await sleep(500);
+    assert.strictEqual(await evaluate(`document.getElementById("agree").textContent`), "Turned on");
+    await shot("welcome.png");
+
     await open(JOB, "ni-job-panel");
-    assert.match(await text("ni-job-panel"), /806[\s\S]*2,466/);
+    assert.match(await text("ni-job-panel"), /806[\s\S]*2,466[\s\S]*not by Naukri/);
     assert.strictEqual(await evaluate(`document.getElementById("job_header").nextElementSibling.id`), "ni-job-panel");
     await shot("job.png");
 
@@ -147,7 +159,7 @@ async function main() {
     assert.match(roles, /2 roles[\s\S]*Manager[\s\S]*1\.1[\s\S]*1\.2k[\s\S]*Tester/);
     await sleep(300);
     const posted = `[...document.querySelectorAll("[data-ni-posted]")].map((n) => n.textContent).join("|")`;
-    assert.match(await evaluate(posted), /^Posted .+, 122 days ago$/);
+    assert.match(await evaluate(posted), /^Posted .+, 122 days ago \(Job Insights extension\)$/);
     // A reused card must not keep the previous job's date.
     await evaluate(`document.querySelector("article").setAttribute("data-job-id", "999999999999")`);
     await sleep(300);
@@ -192,11 +204,11 @@ async function main() {
     assert.match(await evaluate(posted), /^Posted /);
 
     // Only the switches are ever stored.
-    const saved = await inPopup(`chrome.storage.local.get(null).then((all) => Object.keys(all).join())`);
-    assert.strictEqual(saved, "settings");
+    const saved = await inPopup(`chrome.storage.local.get(null).then((all) => Object.keys(all).sort().join())`);
+    assert.strictEqual(saved, "consent,settings");
     popup.close();
 
-    console.log("PASS: job, skills, role ratings, posting dates, switches, nothing else stored");
+    console.log("PASS: job, skills, role ratings, posting dates, switches, consent, nothing else stored");
     page.close();
   } finally {
     edge.kill();

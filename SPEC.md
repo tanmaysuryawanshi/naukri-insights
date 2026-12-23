@@ -33,7 +33,7 @@ Naukri's own API responses hold more than its pages show: applicant and view cou
 | Save the on/off switches | `chrome.storage.local`, permission `storage` |
 | Site access | Content script `matches: ["https://www.naukri.com/*"]` |
 
-Not requested: `webRequest` (cannot read response bodies), `debugger`, `tabs`, `cookies`, `<all_urls>`. No background service worker is expected.
+Not requested: `webRequest` (cannot read response bodies), `debugger`, `tabs`, `cookies`, `<all_urls>`. A small background service worker only opens the consent page after install.
 
 ## Risks
 | Risk | Response |

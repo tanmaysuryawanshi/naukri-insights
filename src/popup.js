@@ -3,7 +3,16 @@
   "use strict";
 
   const core = globalThis.__niCore;
-  const stored = await chrome.storage.local.get(core.SETTINGS_KEY);
+  const stored = await chrome.storage.local.get([core.SETTINGS_KEY, core.CONSENT_KEY]);
+  if (stored[core.CONSENT_KEY] !== true) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "setup";
+    button.textContent = "Review and turn on";
+    button.addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome.html") }));
+    document.getElementById("list").append(button);
+    return;
+  }
   const settings = core.readSettings(stored[core.SETTINGS_KEY]);
 
   for (const { key, title, detail } of core.FEATURES) {

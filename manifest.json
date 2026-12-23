@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Job Insights for Naukri",
-  "version": "0.2.0",
-  "description": "See applicant and view counts and every skill recruiters searched you for. Not affiliated with Naukri.",
+  "version": "0.3.0",
+  "description": "Applicant and view counts, searched skills, role ratings and posting dates on Naukri. Not affiliated with Naukri.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "background": { "service_worker": "src/background.js" },
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
-  "action": { "default_title": "Job Insights for Naukri", "default_popup": "src/popup.html" },
+  "action": { "default_title": "Job Insights for Naukri", "default_popup": "src/popup.html", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
   "content_scripts": [
     {
       "matches": ["https://www.naukri.com/*"],
