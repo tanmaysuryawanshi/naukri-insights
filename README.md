@@ -11,7 +11,7 @@ Click the toolbar icon to switch each of these on or off. In Edge, pin it first 
 ## Load in Edge
 1. Open `edge://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose this folder.
-3. On the page that opens, click **Agree and turn on**.
+3. Click the extension icon, then **Agree and turn on**.
 4. Reload any open Naukri tabs.
 
 In Chrome, use `chrome://extensions`. After changing the code, click the reload icon on the extension, then reload the Naukri tab.

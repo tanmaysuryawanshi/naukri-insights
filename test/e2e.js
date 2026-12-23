@@ -133,14 +133,25 @@ async function main() {
     await sleep(1500);
     assert.strictEqual(await evaluate(`!!document.getElementById("ni-job-panel")`), false, "nothing before consent");
     const origin = page.contexts.filter((c) => c.auxData?.type === "isolated").pop().origin;
-    await page.send("Page.navigate", { url: `${origin}/src/welcome.html` });
+    const { result: first } = await page.send("Target.createTarget", { url: `${origin}/src/popup.html` });
     await sleep(800);
-    await evaluate(`document.getElementById("agree").click()`);
-    await sleep(500);
-    assert.strictEqual(await evaluate(`document.getElementById("agree").textContent`), "Turned on");
-    await shot("welcome.png");
+    const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
+    const setup = await connect(tabs.find((t) => t.id === first.targetId).webSocketDebuggerUrl);
+    const inSetup = async (expression) =>
+      (await setup.send("Runtime.evaluate", { expression, returnByValue: true })).result.result.value;
+    assert.strictEqual(await inSetup(`document.querySelectorAll("input").length`), 0, "no switches before consent");
+    const { result: consentShot } = await setup.send("Page.captureScreenshot", {
+      clip: { x: 0, y: 0, width: 356, height: await inSetup("document.body.offsetHeight"), scale: 1 },
+      captureBeyondViewport: true,
+    });
+    fs.writeFileSync(path.join(process.env.SHOT_DIR || work, "consent.png"), Buffer.from(consentShot.data, "base64"));
+    await inSetup(`document.getElementById("agree").click()`);
+    await sleep(800);
+    assert.strictEqual(await inSetup(`document.querySelectorAll("input").length`), 4);
+    assert.strictEqual(await evaluate(`!!document.getElementById("ni-job-panel")`), true, "panel appears without a reload");
+    setup.close();
+    await page.send("Target.closeTarget", { targetId: first.targetId });
 
-    await open(JOB, "ni-job-panel");
     assert.match(await text("ni-job-panel"), /806[\s\S]*2,466[\s\S]*not by Naukri/);
     assert.strictEqual(await evaluate(`document.getElementById("job_header").nextElementSibling.id`), "ni-job-panel");
     await shot("job.png");

@@ -15,7 +15,7 @@ Job Insights shows details that Naukri pages load but do not fully display.
 - Company job list: the posting date of each job.
 
 Each feature can be switched on or off from the toolbar icon. The extension makes no requests of its own, saves none of
-the information it shows and sends nothing anywhere. It reads nothing until you agree on its setup page.
+the information it shows and sends nothing anywhere. It reads nothing until you click its toolbar icon and agree.
 
 This extension is independent. It is not made, endorsed or supported by Naukri or Info Edge.
 

@@ -44,19 +44,19 @@
     return { jobDetails: details && { applyCount: details.applyCount, viewCount: details.viewCount } };
   }
 
-  let consent = null; // unknown until the content script has checked
-  const waiting = [];
+  let consent = false;
+  const waiting = []; // responses held unread until the user agrees
 
   function whenAllowed(task) {
-    if (consent === true) task();
-    else if (consent === null) waiting.push(task);
+    if (consent) task();
+    else if (waiting.push(task) > 20) waiting.shift();
   }
 
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.data?.source !== SOURCE) return;
     if (typeof event.data.consent !== "boolean") return;
     consent = event.data.consent;
-    for (const task of waiting.splice(0)) whenAllowed(task);
+    if (consent) for (const task of waiting.splice(0)) task();
   });
 
   function publish(url, body) {

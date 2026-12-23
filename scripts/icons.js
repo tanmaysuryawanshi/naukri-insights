@@ -1,4 +1,4 @@
-// Draws the icon (three rising bars on a teal tile) and writes the PNG sizes.
+// Draws the icon (three rising bars on a blue tile) and writes the PNG sizes.
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
@@ -14,7 +14,7 @@ function chunk(type, data) {
 
 // Rounded rectangles in the 128 grid: x, y, width, height, radius, colour.
 const SHAPES = [
-  [16, 16, 96, 96, 20, [15, 118, 110]],
+  [16, 16, 96, 96, 20, [39, 93, 245]],
   [34, 66, 14, 28, 4, [255, 255, 255]],
   [57, 50, 14, 44, 4, [255, 255, 255]],
   [80, 34, 14, 60, 4, [255, 255, 255]],

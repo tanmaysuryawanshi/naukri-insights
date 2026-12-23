@@ -14,15 +14,23 @@
       border-radius: 10px; background: #c3c7d6; cursor: pointer; transition: background .12s; }
     input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
       border-radius: 50%; background: #fff; transition: transform .12s; }
-    input:checked { background: #0f766e; }
+    input:checked { background: #275df5; }
     input:checked::after { transform: translateX(14px); }
-    input:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
-    button { width: 100%; margin-top: 6px; padding: 9px; font: inherit; font-weight: 600; color: #fff;
-      background: #0f766e; border: 0; border-radius: 8px; cursor: pointer; }
+    input:focus-visible { outline: 2px solid #275df5; outline-offset: 2px; }
+    #consent p { margin: 8px 0 0; font-size: 13px; }
+    button { width: 100%; margin-top: 12px; padding: 9px; font: inherit; font-weight: 600; color: #fff;
+      background: #275df5; border: 0; border-radius: 8px; cursor: pointer; }
   </style>
 </head>
 <body>
   <h1>Job Insights for Naukri</h1>
+  <div id="consent" hidden>
+    <p>Reads what Naukri pages already load: applicant and view counts, the skills you were searched for, company
+      role ratings and job posting dates.</p>
+    <p>It shows this on the page. It is not saved or sent anywhere. Only your on/off choices are stored.</p>
+    <p>Not made or endorsed by Naukri. If a tab shows nothing after you agree, reload it.</p>
+    <button type="button" id="agree">Agree and turn on</button>
+  </div>
   <div id="list"></div>
   <script src="core.js"></script>
   <script src="popup.js"></script>
