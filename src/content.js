@@ -1,5 +1,4 @@
-// Receives counts from the page world, saves daily snapshots, and keeps the
-// right panel attached while Naukri's single-page app changes the screen.
+// Receives counts from the page world and keeps the right panel attached while Naukri's single-page app changes the screen.
 (function () {
   "use strict";
 
@@ -21,25 +20,6 @@
       settings = core.readSettings(stored[core.SETTINGS_KEY]);
     });
 
-  const keyOf = (data) => (data.kind === "job" ? `job:${data.jobId}` : `skills:${data.days}`);
-  const valuesOf = (data) =>
-    data.kind === "job" ? { applicants: data.applicants, views: data.views } : { skills: data.skills };
-
-  async function record(data) {
-    await settingsReady;
-    const key = keyOf(data);
-    const today = core.localDay(new Date());
-    try {
-      const history = (await chrome.storage.local.get(key))[key];
-      const previous = core.previousSnapshot(history, today);
-      const usable = data.kind === "job" ? data.applicants !== null || data.views !== null : data.skills.length > 0;
-      if (usable && settings.trends) await chrome.storage.local.set({ [key]: core.addSnapshot(history, today, valuesOf(data)) });
-      return previous;
-    } catch {
-      return null; // Storage full or extension reloaded: still show today's numbers.
-    }
-  }
-
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== location.origin) return;
     if (event.data?.source !== core.SOURCE) return;
@@ -47,7 +27,6 @@
     const data = core.extract(core.matchEndpoint(event.data.url, location.href), event.data.body);
     if (!data) return;
 
-    // Company data is shown as received and never saved.
     if (data.kind === "postings") {
       for (const [jobId, time] of data.jobs) postedAt.set(jobId, time);
       return sync();
@@ -57,32 +36,12 @@
       return sync();
     }
 
-    const model = { data, previous: null, seenAt: Date.now() };
+    const model = { data, seenAt: Date.now() };
     if (data.kind === "job") jobs.set(data.jobId, model);
     else skills = model;
     sync();
     setTimeout(sync, FLOAT_AFTER_MS + 100);
-
-    record(data).then((previous) => {
-      if (!previous) return;
-      model.previous = previous;
-      if (shown?.model === model) remove();
-      sync();
-    });
   });
-
-  async function clearHistory() {
-    try {
-      // Remove the saved counts but keep the on/off switches.
-      const keys = Object.keys(await chrome.storage.local.get(null));
-      await chrome.storage.local.remove(keys.filter((key) => key !== core.SETTINGS_KEY));
-    } catch {
-      return;
-    }
-    for (const model of [...jobs.values(), skills]) if (model) model.previous = null;
-    remove();
-    sync();
-  }
 
   function remove() {
     shown?.node.remove();
@@ -127,8 +86,7 @@
 
     if (shown?.model !== model) {
       remove();
-      const previous = settings.trends ? model.previous : null;
-      shown = { model, node: build({ ...model, previous, onClear: clearHistory }) };
+      shown = { model, node: build(model) };
     }
 
     const { node } = shown;

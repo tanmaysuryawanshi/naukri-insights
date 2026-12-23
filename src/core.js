@@ -4,7 +4,6 @@
   "use strict";
 
   const SOURCE = "naukri-insights";
-  const HISTORY_LIMIT = 90;
   const MAX_SKILLS = 1000;
 
   const SETTINGS_KEY = "settings";
@@ -13,7 +12,6 @@
     { key: "skills", title: "All searched skills", detail: "Profile performance" },
     { key: "roles", title: "Ratings by job role", detail: "Company overview" },
     { key: "dates", title: "Posting dates", detail: "Company job list" },
-    { key: "trends", title: "Change over time", detail: "Saves daily counts on this computer" },
   ];
 
   // Every feature is on unless it was explicitly switched off.
@@ -122,23 +120,6 @@
     return Math.max(0, Math.round((midnight(now) - midnight(time)) / 86400000));
   }
 
-  function localDay(date) {
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  }
-
-  // One snapshot per day; a later visit the same day replaces the earlier one.
-  function addSnapshot(history, day, values) {
-    const kept = (Array.isArray(history) ? history : []).filter((s) => s && s.day !== day);
-    kept.push({ ...values, day });
-    kept.sort((a, b) => a.day.localeCompare(b.day));
-    return kept.slice(-HISTORY_LIMIT);
-  }
-
-  function previousSnapshot(history, day) {
-    return (Array.isArray(history) ? history : []).filter((s) => s && s.day < day).pop() || null;
-  }
-
   function jobIdFromPath(pathname) {
     const match = /^\/job-listings-.*-(\d{6,20})$/.exec(pathname);
     return match ? match[1] : null;
@@ -158,9 +139,6 @@
     SOURCE,
     matchEndpoint,
     extract,
-    localDay,
-    addSnapshot,
-    previousSnapshot,
     jobIdFromPath,
   };
 

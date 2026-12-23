@@ -14,7 +14,7 @@ const EXTENSION = path.resolve(__dirname, "..");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "ni-e2e-"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let applicants = 806;
+const applicants = 806;
 
 const jobPage = `<!doctype html><body><main><section id="job_header">Header</section><p>Description</p></main>
 <script>
@@ -142,28 +142,9 @@ async function main() {
     assert.ok(filtered.includes("Aws") && !filtered.includes("Angular"), "filter should narrow the list");
     await shot("skills.png");
 
-    // Plant an older snapshot through the extension's own world, then revisit.
-    await open(JOB, "ni-job-panel");
-    const isolated = page.contexts.filter((c) => c.auxData?.type === "isolated").pop();
-    await page.send("Runtime.evaluate", {
-      contextId: isolated.id,
-      awaitPromise: true,
-      expression: `chrome.storage.local.set({ "job:121226016194": [{ day: "2026-01-02", applicants: 800, views: 2400 }] })`,
-    });
-    applicants = 812;
-    await open(JOB, "ni-job-panel");
-    await sleep(500);
-    assert.match(await text("ni-job-panel"), /812[\s\S]*\+12 since 2 Jan[\s\S]*\+66 since 2 Jan/);
-    await shot("trend.png");
-
-    await evaluate(`document.getElementById("ni-job-panel").shadowRoot.querySelector("button").click()`);
-    await sleep(500);
-    assert.ok(!(await text("ni-job-panel")).includes("since"), "clearing history should remove changes");
-
     await open("/made-up-co-overview-6854773", "ni-roles-panel");
     const roles = await text("ni-roles-panel");
     assert.match(roles, /2 roles[\s\S]*Manager[\s\S]*1\.1[\s\S]*1\.2k[\s\S]*Tester/);
-    assert.ok(!roles.includes("Clear saved history"), "company data is not saved");
     await sleep(300);
     const posted = `[...document.querySelectorAll("[data-ni-posted]")].map((n) => n.textContent).join("|")`;
     assert.match(await evaluate(posted), /^Posted .+, 122 days ago$/);
@@ -188,7 +169,7 @@ async function main() {
     };
     const exists = (id) => evaluate(`!!document.getElementById("${id}")`);
 
-    assert.strictEqual(await inPopup(`document.querySelectorAll("input:checked").length`), 5);
+    assert.strictEqual(await inPopup(`document.querySelectorAll("input:checked").length`), 4);
     const { result: popupShot } = await popup.send("Page.captureScreenshot", {
       clip: { x: 0, y: 0, width: 356, height: await inPopup("document.body.offsetHeight"), scale: 1 },
       captureBeyondViewport: true,
@@ -200,15 +181,6 @@ async function main() {
     await flip("job");
     assert.strictEqual(await exists("ni-job-panel"), true, "switching on brings it back without a reload");
 
-    // With history off, nothing is saved and no change is shown.
-    await flip("trends");
-    await inPopup(`chrome.storage.local.remove("job:121226016194")`);
-    await open(JOB, "ni-job-panel");
-    await sleep(500);
-    assert.ok(!(await text("ni-job-panel")).includes("since"));
-    const saved = await inPopup(`chrome.storage.local.get(null).then((all) => Object.keys(all).join())`);
-    assert.strictEqual(saved, "settings", "nothing is saved while trends are off");
-
     await flip("skills");
     await flip("roles");
     await flip("dates");
@@ -219,15 +191,12 @@ async function main() {
     await flip("dates");
     assert.match(await evaluate(posted), /^Posted /);
 
-    // Clearing history must not reset the switches.
-    await open(JOB, "ni-job-panel");
-    await evaluate(`document.getElementById("ni-job-panel").shadowRoot.querySelector("button").click()`);
-    await sleep(500);
-    const kept = await inPopup(`chrome.storage.local.get("settings").then((s) => JSON.stringify(s.settings))`);
-    assert.deepStrictEqual(JSON.parse(kept), { job: true, skills: false, roles: false, dates: true, trends: false });
+    // Only the switches are ever stored.
+    const saved = await inPopup(`chrome.storage.local.get(null).then((all) => Object.keys(all).join())`);
+    assert.strictEqual(saved, "settings");
     popup.close();
 
-    console.log("PASS: job, skills, trends, clear history, role ratings, posting dates, switches");
+    console.log("PASS: job, skills, role ratings, posting dates, switches, nothing else stored");
     page.close();
   } finally {
     edge.kill();

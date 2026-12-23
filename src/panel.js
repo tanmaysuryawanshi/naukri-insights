@@ -15,26 +15,20 @@
     .value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .value.missing { font-size: 16px; font-weight: 500; color: #717b9e; line-height: 40px; }
     .label { color: #474d6a; }
-    .change { font-size: 12px; color: #717b9e; font-variant-numeric: tabular-nums; }
     .tools { display: flex; gap: 8px; margin: 14px 0 6px; }
     input, select { font: inherit; color: inherit; background: #fff; border: 1px solid #dadde7;
       border-radius: 8px; padding: 6px 10px; }
     input { flex: 1; min-width: 0; }
-    input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #275df5; outline-offset: 1px; }
+    input:focus-visible, select:focus-visible { outline: 2px solid #275df5; outline-offset: 1px; }
     .scroll { max-height: 320px; overflow: auto; }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     th { position: sticky; top: 0; background: #fff; text-align: left; font-weight: 500; color: #717b9e; font-size: 12px; }
     th, td { padding: 6px 0; border-bottom: 1px solid #eef0f6; }
     th + th, td + td { text-align: right; width: 64px; padding-left: 8px; }
-    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
-    button { font: inherit; color: #275df5; background: none; border: 0; padding: 0; cursor: pointer; }
+    footer { margin-top: 12px; }
   `;
 
   const number = new Intl.NumberFormat("en-IN");
-  const signed = (n) => (n > 0 ? "+" : "") + number.format(n);
-  const shortDay = (day) =>
-    new Date(`${day}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-
   function el(tag, props, ...children) {
     const node = document.createElement(tag);
     Object.assign(node, props);
@@ -42,7 +36,7 @@
     return node;
   }
 
-  function frame(id, title, note, body, seenAt, onClear) {
+  function frame(id, title, note, body, seenAt) {
     const host = document.createElement("div");
     host.id = id;
     const shadow = host.attachShadow({ mode: "open" });
@@ -54,40 +48,25 @@
         { className: "card" },
         el("header", {}, el("h2", { textContent: title }), el("span", { className: "note", textContent: note })),
         ...body,
-        el(
-          "footer",
-          {},
-          el("span", { textContent: `Reported by Naukri, seen ${time}` }),
-          onClear ? el("button", { type: "button", textContent: "Clear saved history", onclick: onClear }) : null
-        )
+        el("footer", { textContent: `Reported by Naukri, seen ${time}` })
       )
     );
     return host;
   }
 
-  function stat(label, value, before, beforeDay) {
+  function stat(label, value) {
     const missing = value === null;
-    const change =
-      !missing && before !== null && before !== undefined
-        ? `${signed(value - before)} since ${shortDay(beforeDay)}`
-        : "";
     return el(
       "div",
       {},
       el("div", { className: missing ? "value missing" : "value", textContent: missing ? "Unavailable" : number.format(value) }),
-      el("div", { className: "label", textContent: label }),
-      el("div", { className: "change", textContent: change })
+      el("div", { className: "label", textContent: label })
     );
   }
 
-  function jobPanel({ data, previous, seenAt, onClear }) {
-    const stats = el(
-      "div",
-      { className: "stats" },
-      stat("Applicants", data.applicants, previous?.applicants, previous?.day),
-      stat("Views", data.views, previous?.views, previous?.day)
-    );
-    return frame("ni-job-panel", "Job insights", "", [stats], seenAt, onClear);
+  function jobPanel({ data, seenAt }) {
+    const stats = el("div", { className: "stats" }, stat("Applicants", data.applicants), stat("Views", data.views));
+    return frame("ni-job-panel", "Job insights", "", [stats], seenAt);
   }
 
   // A filterable, sortable table. The first sort in the list is the default.
@@ -120,31 +99,23 @@
 
   const byName = (a, b) => a.localeCompare(b);
 
-  function skillsPanel({ data, previous, seenAt, onClear }) {
-    const before = previous ? new Map(previous.skills) : null;
+  function skillsPanel({ data, seenAt }) {
     const body = list({
       label: "Filter skills",
-      items: data.skills,
+      items: [...data.skills],
       sorts: [
         ["Most searched", (a, b) => b[1] - a[1] || byName(a[0], b[0])],
         ["A to Z", (a, b) => byName(a[0], b[0])],
       ],
-      headings: ["Skill", "Searches", ...(before ? [`Since ${shortDay(previous.day)}`] : [])],
+      headings: ["Skill", "Searches"],
       row: {
         name: ([name]) => name,
-        cells: ([name, n]) => {
-          const cells = [el("td", { textContent: name }), el("td", { textContent: number.format(n) })];
-          if (before) {
-            const text = before.has(name) ? signed(n - before.get(name)) : "new";
-            cells.push(el("td", { className: "change", textContent: text }));
-          }
-          return cells;
-        },
+        cells: ([name, n]) => [el("td", { textContent: name }), el("td", { textContent: number.format(n) })],
       },
       empty: "Naukri returned no skills for this period.",
     });
     const note = `${number.format(data.skills.length)} skills, last ${data.days} days`;
-    return frame("ni-skills-panel", "All searched skills", note, body, seenAt, onClear);
+    return frame("ni-skills-panel", "All searched skills", note, body, seenAt);
   }
 
   function rolesPanel({ data, seenAt }) {

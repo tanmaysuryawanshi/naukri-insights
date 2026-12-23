@@ -9,7 +9,6 @@ Naukri's own API responses hold more than its pages show: applicant and view cou
 ## MVP features
 1. **Job insights:** exact applicant and view counts in a small panel on the job page.
 2. **All searched skills:** every skill and its search count, sortable and filterable, on the profile performance page.
-3. **Trends:** save both of the above locally, one snapshot per day, and show the change since earlier visits. Data is recorded only when you open the page.
 
 **Quality bar**
 - Speed: no extra network requests; panel drawn within 100 ms of the response arriving; no UI framework unless it proves necessary.
@@ -20,6 +19,7 @@ Naukri's own API responses hold more than its pages show: applicant and view cou
 - **Ratings by job role** on the company overview, with review counts. Nothing from company pages is saved.
 
 ## Out of scope
+- Change over time (saved history): built, then removed on 23 December 2026 while undecided. It is in git history.
 - Applicant counts on search result cards (needs a request per job: slower and easier to block). First candidate for version 2.
 - Auto-apply, bulk actions, scraping or exporting job data.
 - Background polling, notifications, accounts, cloud sync, analytics, payments.
@@ -30,7 +30,7 @@ Naukri's own API responses hold more than its pages show: applicant and view cou
 |---|---|
 | Read the responses the page already fetches | Content script with `world: "MAIN"` at `document_start`, wrapping `fetch` and `XMLHttpRequest` for listed endpoints only |
 | Pass data to the extension and draw the panel | `window.postMessage` to an isolated content script; UI inside a Shadow DOM |
-| Save trends | `chrome.storage.local`, permission `storage` |
+| Save the on/off switches | `chrome.storage.local`, permission `storage` |
 | Site access | Content script `matches: ["https://www.naukri.com/*"]` |
 
 Not requested: `webRequest` (cannot read response bodies), `debugger`, `tabs`, `cookies`, `<all_urls>`. No background service worker is expected.
@@ -43,9 +43,9 @@ Not requested: `webRequest` (cannot read response bodies), `debugger`, `tabs`, `
 | Store rejection over the Naukri name | Use our own name, state "not affiliated with Naukri" |
 | Page-world script can see sensitive requests | Read listed endpoints only; never store tokens or personal details |
 | Spoofed messages from the page | Validate every field; insert as text, never HTML |
-| Store review needs a privacy policy | Publish one saying data stays on the device; offer "clear data" |
+| Store review needs a privacy policy | Publish one saying data stays on the device |
 | Naukri shows "100+" on purpose, so it may hide or remove the exact count | Show "unavailable" if it goes; label counts as reported by Naukri, with the time seen |
-| Responses also hold names and email addresses (job descriptions, reviews) | Read and save only the count fields |
+| Responses also hold names and email addresses (job descriptions, reviews) | Read only the count fields; save none of them |
 
 ## Confirmed data (checked logged in, 14 December 2026)
 | Page | Call | Fields to read | Page shows today |

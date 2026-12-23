@@ -54,15 +54,6 @@ test("rejects messages for unknown URLs or with odd fields", () => {
   assert.deepStrictEqual(skills, [["a", 1]]);
 });
 
-test("keeps one snapshot per day and finds the previous one", () => {
-  let history = core.addSnapshot(undefined, "2026-12-12", { applicants: 1 });
-  history = core.addSnapshot(history, "2026-12-14", { applicants: 5 });
-  history = core.addSnapshot(history, "2026-12-14", { applicants: 7 });
-  assert.strictEqual(history.length, 2);
-  assert.strictEqual(core.previousSnapshot(history, "2026-12-14").applicants, 1);
-  assert.strictEqual(core.previousSnapshot(history, "2026-12-12"), null);
-});
-
 test("reads the job id from a job page path", () => {
   assert.strictEqual(core.jobIdFromPath("/job-listings-net-developer-pune-4-to-8-years-121226016194"), "121226016194");
   assert.strictEqual(core.jobIdFromPath("/dot-net-developer-jobs"), null);
@@ -87,7 +78,7 @@ test("reads posting dates and counts calendar days", () => {
 });
 
 test("features are on unless switched off", () => {
-  const all = { job: true, skills: true, roles: true, dates: true, trends: true };
+  const all = { job: true, skills: true, roles: true, dates: true };
   assert.deepStrictEqual(core.readSettings(undefined), all);
   assert.deepStrictEqual(core.readSettings({ job: false, other: false }), { ...all, job: false });
 });
