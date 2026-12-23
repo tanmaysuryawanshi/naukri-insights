@@ -12,19 +12,28 @@
   const companies = new Map(); // groupId -> view model
   const postedAt = new Map(); // jobId -> timestamp, filled from company job lists
   let shown = null; // { model, node }
+  let settings = null; // nothing is drawn until the switches are known
+
+  const settingsReady = chrome.storage.local
+    .get(core.SETTINGS_KEY)
+    .catch(() => ({}))
+    .then((stored) => {
+      settings = core.readSettings(stored[core.SETTINGS_KEY]);
+    });
 
   const keyOf = (data) => (data.kind === "job" ? `job:${data.jobId}` : `skills:${data.days}`);
   const valuesOf = (data) =>
     data.kind === "job" ? { applicants: data.applicants, views: data.views } : { skills: data.skills };
 
   async function record(data) {
+    await settingsReady;
     const key = keyOf(data);
     const today = core.localDay(new Date());
     try {
       const history = (await chrome.storage.local.get(key))[key];
       const previous = core.previousSnapshot(history, today);
       const usable = data.kind === "job" ? data.applicants !== null || data.views !== null : data.skills.length > 0;
-      if (usable) await chrome.storage.local.set({ [key]: core.addSnapshot(history, today, valuesOf(data)) });
+      if (usable && settings.trends) await chrome.storage.local.set({ [key]: core.addSnapshot(history, today, valuesOf(data)) });
       return previous;
     } catch {
       return null; // Storage full or extension reloaded: still show today's numbers.
@@ -64,7 +73,9 @@
 
   async function clearHistory() {
     try {
-      await chrome.storage.local.clear();
+      // Remove the saved counts but keep the on/off switches.
+      const keys = Object.keys(await chrome.storage.local.get(null));
+      await chrome.storage.local.remove(keys.filter((key) => key !== core.SETTINGS_KEY));
     } catch {
       return;
     }
@@ -80,12 +91,12 @@
 
   function target() {
     const jobId = core.jobIdFromPath(location.pathname);
-    if (jobId) return { model: jobs.get(jobId), build: jobPanel, anchor: "#job_header" };
+    if (jobId && settings.job) return { model: jobs.get(jobId), build: jobPanel, anchor: "#job_header" };
     const groupId = core.companyIdFromPath(location.pathname);
-    if (groupId && new URLSearchParams(location.search).get("tab") !== "jobs") {
+    if (groupId && settings.roles && new URLSearchParams(location.search).get("tab") !== "jobs") {
       return { model: companies.get(groupId), build: rolesPanel, anchor: "#jobProfileWiseReviews" };
     }
-    if (location.pathname === "/mnjuser/performance") {
+    if (location.pathname === "/mnjuser/performance" && settings.skills) {
       return { model: skills, build: skillsPanel, anchor: ".search-appearances-card" };
     }
     return {};
@@ -93,6 +104,10 @@
 
   // React reuses cards between pages, so each line remembers which job it is for.
   function dateCards() {
+    if (!settings.dates) {
+      for (const line of document.querySelectorAll("[data-ni-posted]")) line.remove();
+      return;
+    }
     if (!postedAt.size) return;
     for (const card of document.querySelectorAll("article.jobTuple[data-job-id]")) {
       const jobId = card.getAttribute("data-job-id");
@@ -105,13 +120,15 @@
   }
 
   function sync() {
+    if (!settings) return;
     dateCards();
     const { model, build, anchor } = target();
     if (!model || !document.body) return remove();
 
     if (shown?.model !== model) {
       remove();
-      shown = { model, node: build({ ...model, onClear: clearHistory }) };
+      const previous = settings.trends ? model.previous : null;
+      shown = { model, node: build({ ...model, previous, onClear: clearHistory }) };
     }
 
     const { node } = shown;
@@ -125,6 +142,14 @@
       if (node.parentElement !== document.body) document.body.append(node);
     }
   }
+
+  settingsReady.then(sync);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes[core.SETTINGS_KEY]) return;
+    settings = core.readSettings(changes[core.SETTINGS_KEY].newValue);
+    remove();
+    sync();
+  });
 
   let queued = false;
   new MutationObserver(() => {

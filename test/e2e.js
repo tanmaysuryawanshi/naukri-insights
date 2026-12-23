@@ -173,7 +173,61 @@ async function main() {
     assert.strictEqual(await evaluate(posted), "");
     await shot("company.png");
 
-    console.log("PASS: job, skills, trends, clear history, role ratings, posting dates");
+    await open(JOB, "ni-job-panel");
+    const extension = page.contexts.filter((c) => c.auxData?.type === "isolated").pop().origin;
+    const popupUrl = `${extension}/src/popup.html`;
+    const { result: created } = await page.send("Target.createTarget", { url: popupUrl });
+    await sleep(800);
+    const list = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
+    const popup = await connect(list.find((t) => t.id === created.targetId).webSocketDebuggerUrl);
+    const inPopup = async (expression) =>
+      (await popup.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.result.value;
+    const flip = async (key) => {
+      await inPopup(`document.getElementById("${key}").click()`);
+      await sleep(500);
+    };
+    const exists = (id) => evaluate(`!!document.getElementById("${id}")`);
+
+    assert.strictEqual(await inPopup(`document.querySelectorAll("input:checked").length`), 5);
+    const { result: popupShot } = await popup.send("Page.captureScreenshot", {
+      clip: { x: 0, y: 0, width: 356, height: await inPopup("document.body.offsetHeight"), scale: 1 },
+      captureBeyondViewport: true,
+    });
+    fs.writeFileSync(path.join(process.env.SHOT_DIR || work, "popup.png"), Buffer.from(popupShot.data, "base64"));
+
+    await flip("job");
+    assert.strictEqual(await exists("ni-job-panel"), false, "switching off removes the panel at once");
+    await flip("job");
+    assert.strictEqual(await exists("ni-job-panel"), true, "switching on brings it back without a reload");
+
+    // With history off, nothing is saved and no change is shown.
+    await flip("trends");
+    await inPopup(`chrome.storage.local.remove("job:121226016194")`);
+    await open(JOB, "ni-job-panel");
+    await sleep(500);
+    assert.ok(!(await text("ni-job-panel")).includes("since"));
+    const saved = await inPopup(`chrome.storage.local.get(null).then((all) => Object.keys(all).join())`);
+    assert.strictEqual(saved, "settings", "nothing is saved while trends are off");
+
+    await flip("skills");
+    await flip("roles");
+    await flip("dates");
+    await page.send("Page.navigate", { url: "https://www.naukri.com/made-up-co-overview-6854773" });
+    await sleep(1500);
+    assert.strictEqual(await exists("ni-roles-panel"), false);
+    assert.strictEqual(await evaluate(posted), "");
+    await flip("dates");
+    assert.match(await evaluate(posted), /^Posted /);
+
+    // Clearing history must not reset the switches.
+    await open(JOB, "ni-job-panel");
+    await evaluate(`document.getElementById("ni-job-panel").shadowRoot.querySelector("button").click()`);
+    await sleep(500);
+    const kept = await inPopup(`chrome.storage.local.get("settings").then((s) => JSON.stringify(s.settings))`);
+    assert.deepStrictEqual(JSON.parse(kept), { job: true, skills: false, roles: false, dates: true, trends: false });
+    popup.close();
+
+    console.log("PASS: job, skills, trends, clear history, role ratings, posting dates, switches");
     page.close();
   } finally {
     edge.kill();

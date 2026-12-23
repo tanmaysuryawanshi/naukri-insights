@@ -85,3 +85,9 @@ test("reads posting dates and counts calendar days", () => {
   assert.strictEqual(core.daysSince(new Date(2026, 7, 14, 23), new Date(2026, 11, 14, 1)), 122);
   assert.strictEqual(core.companyIdFromPath("/sapient-publicissapient-overview-6854773"), "6854773");
 });
+
+test("features are on unless switched off", () => {
+  const all = { job: true, skills: true, roles: true, dates: true, trends: true };
+  assert.deepStrictEqual(core.readSettings(undefined), all);
+  assert.deepStrictEqual(core.readSettings({ job: false, other: false }), { ...all, job: false });
+});

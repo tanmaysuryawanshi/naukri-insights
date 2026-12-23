@@ -7,6 +7,20 @@
   const HISTORY_LIMIT = 90;
   const MAX_SKILLS = 1000;
 
+  const SETTINGS_KEY = "settings";
+  const FEATURES = [
+    { key: "job", title: "Applicants and views", detail: "Job pages" },
+    { key: "skills", title: "All searched skills", detail: "Profile performance" },
+    { key: "roles", title: "Ratings by job role", detail: "Company overview" },
+    { key: "dates", title: "Posting dates", detail: "Company job list" },
+    { key: "trends", title: "Change over time", detail: "Saves daily counts on this computer" },
+  ];
+
+  // Every feature is on unless it was explicitly switched off.
+  function readSettings(stored) {
+    return Object.fromEntries(FEATURES.map(({ key }) => [key, stored?.[key] !== false]));
+  }
+
   const JOB_PATH = /^\/jobapi\/v\d+\/job\/(\d+)$/;
   const SKILLS_PATH = /\/profile-performance\/v\d+\/jobseeker\/self\/search-impressions$/;
 
@@ -136,6 +150,9 @@
   }
 
   const api = {
+    SETTINGS_KEY,
+    FEATURES,
+    readSettings,
     daysSince,
     companyIdFromPath,
     SOURCE,

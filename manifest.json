@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Job Insights for Naukri",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "See applicant and view counts and every skill recruiters searched you for. Not affiliated with Naukri.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
+  "action": { "default_title": "Job Insights for Naukri", "default_popup": "src/popup.html" },
   "content_scripts": [
     {
       "matches": ["https://www.naukri.com/*"],

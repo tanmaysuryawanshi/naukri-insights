@@ -7,6 +7,8 @@ Shows data Naukri already sends to your browser. Not affiliated with Naukri. See
 - Company page: ratings for every job role, and the posting date on each job card.
 - Change since your last visit on an earlier day, stored only on your computer.
 
+Click the toolbar icon to switch each of these on or off. In Edge, pin it first from the **Extensions** menu.
+
 ## Load in Edge
 1. Open `edge://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose this folder.
